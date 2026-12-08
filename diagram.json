@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "author": "Anonymous maker",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": -76.8, "left": 33.64, "attrs": {} },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -80,
+      "left": 360.8,
+      "attrs": { "pins": "i2c" }
+    },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -135.7, "left": 163, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot2", "top": -135.7, "left": 249.4, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -3.6,
+      "left": -5.8,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": -3.6,
+      "left": -25,
+      "attrs": { "color": "orange" }
+    },
+    { "type": "wokwi-relay-module", "id": "relay1", "top": 67.4, "left": 172.8, "attrs": {} },
+    { "type": "wokwi-led", "id": "led3", "top": -3.6, "left": -44.2, "attrs": { "color": "red" } },
+    {
+      "type": "wokwi-ntc-temperature-sensor",
+      "id": "ntc1",
+      "top": -83.8,
+      "left": -202.2,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": -111.8,
+      "left": -47.8,
+      "rotate": 180,
+      "attrs": { "color": "red", "xray": "1", "bounce": "0" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "lcd1:SDA", "esp:21", "green", [ "v-4.49", "h-28.8", "v23.89" ] ],
+    [ "lcd1:GND", "esp:GND.2", "black", [ "h-16.67", "v162.78" ] ],
+    [ "lcd1:VCC", "esp:3V3", "red", [ "h-211.2", "v-57.5", "h-105.75" ] ],
+    [ "pot1:GND", "esp:GND.2", "black", [ "v19.2" ] ],
+    [ "esp:3V3", "pot2:VCC", "red", [ "v-48", "h115.35", "v57.6", "h144.8" ] ],
+    [ "esp:GND.2", "pot2:GND", "black", [ "h134.4" ] ],
+    [ "pot1:VCC", "esp:3V3", "red", [ "v28.8", "h-58.4", "v-57.6", "h-105.75" ] ],
+    [ "pot1:SIG", "esp:19", "orange", [ "v0" ] ],
+    [ "pot2:SIG", "esp:18", "blue", [ "v0" ] ],
+    [ "led1:C", "esp:GND.1", "black", [ "v0" ] ],
+    [ "led2:C", "esp:GND.1", "black", [ "v0" ] ],
+    [ "led3:C", "esp:GND.1", "black", [ "v0" ] ],
+    [ "led3:A", "esp:12", "red", [ "v0" ] ],
+    [ "led2:A", "esp:14", "orange", [ "v0" ] ],
+    [ "led1:A", "esp:27", "green", [ "v0" ] ],
+    [ "ntc1:GND", "esp:GND.1", "black", [ "h9.6", "v115.2" ] ],
+    [ "ntc1:VCC", "esp:3V3", "red", [ "h0" ] ],
+    [ "lcd1:SCL", "esp:22", "white", [ "v-9.3", "h-230.4" ] ],
+    [ "ntc1:OUT", "esp:32", "green", [ "v38.3", "h105.45" ] ],
+    [ "btn1:2.l", "esp:3V3", "red", [ "h9.6", "v47.8" ] ],
+    [ "btn1:1.l", "ntc1:GND", "black", [ "v19.2" ] ],
+    [ "btn1:1.r", "esp:34", "blue", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
