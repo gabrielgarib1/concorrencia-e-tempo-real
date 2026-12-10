@@ -1,56 +1,37 @@
-// Learn about the ESP32 WiFi simulation in
-// https://docs.wokwi.com/guides/esp32-wifi
+// main.cpp de TESTE da Parte A (branch parte-a).
+// Na integração, o main.cpp final chama iniciarAquisicaoEmergencia()
+// e as funções de inicialização das partes do Felipe e do Gabriel.
+#include <Arduino.h>
+#include "comum.h"
+#include "aquisicao.h"
 
-#include <WiFi.h>
-#include <Wire.h>
-#include <LiquidCrystal_I2C.h>
-
-LiquidCrystal_I2C LCD = LiquidCrystal_I2C(0x27, 16, 2);
-
-#define chargingPIN 27
-#define discharginPIN 14
-#define alarmPIN 12
-
-#define ntcPIN 34
-
-#define fvPIN 19
-#define demandPIN 18
-
-float readNTC()
-{
-
-  const float BETA = 3950; // should match the Beta Coefficient of the thermistor
-  int analogValue = analogRead(34);
-  float celsius = 1 / (log(1 / (1023. / analogValue - 1)) / BETA + 1.0 / 298.15) - 273.15;
-  
-  return celsius; 
+// PROVISÓRIO: consumidor da fila no lugar da T_ctrl do Felipe
+static void tarefaCtrlProvisoria(void *) {
+  AmostraSensores a;
+  for (;;) {
+    if (xQueueReceive(filaAmostras, &a, portMAX_DELAY) == pdTRUE && a.seq % 10 == 0) {
+      // DIAGNÓSTICO: valores crus do ADC e estado do pino do botão
+      Serial.printf("#%lu | Geracao: %6.0f W (raw %4d) | Demanda: %6.0f W (raw %4d) | "
+                    "Bateria: %5.1f C | botao: %d | perdidas: %lu | emergencia: %s\r\n",
+                    (unsigned long)a.seq, a.geracaoW, analogRead(Pinos::geracao),
+                    a.demandaW, analogRead(Pinos::demanda), a.temperaturaC,
+                    digitalRead(Pinos::botao), (unsigned long)amostrasPerdidas,
+                    emergenciaAtiva ? "SIM" : "nao");
+    }
+  }
 }
-
-
-
 
 void setup() {
   Serial.begin(115200);
+  iniciarAquisicaoEmergencia();
 
-  LCD.init();
-  LCD.backlight();
+  const TarefaPeriodica &cfg = TAREFAS_PERIODICAS[static_cast<size_t>(Tarefa::Controle)];
+  xTaskCreatePinnedToCore(tarefaCtrlProvisoria, cfg.nome, 4096, nullptr,
+                          cfg.prioridade, nullptr, NUCLEO_TAREFAS);
 
-  LCD.clear();
-  LCD.setCursor(0, 0);
-  LCD.println("Online");
-  LCD.setCursor(0, 1);
-  LCD.println("Updating time...");
+  Serial.println("Teste da Parte A: aquisicao + emergencia");
+}
 
-  pinMode(ntcPIN,INPUT);
-  pinMode(chargingPIN, OUTPUT);
-  pinMode(dischargingPIN, OUTPUT);
-  pinMode(alarmPIN, OUTPUT);
-
-}  
 void loop() {
-  looptime = 0;
-  looptime=millis();
-  
-  printLocalTime();
-  delay(250);
+  vTaskDelete(nullptr);  // tudo roda nas tarefas do FreeRTOS
 }
