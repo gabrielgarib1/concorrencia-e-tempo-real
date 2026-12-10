@@ -8,6 +8,7 @@
 QueueHandle_t filaAmostras = nullptr;
 volatile bool emergenciaAtiva = false;
 volatile uint32_t amostrasPerdidas = 0;
+void (*ganchoExperimentoE1)(int64_t, int64_t) = nullptr;
 
 namespace {
 
@@ -57,7 +58,8 @@ void tarefaEmergencia(void *) {
 
   for (;;) {
     xSemaphoreTake(semEmergencia, portMAX_DELAY);
-    const int64_t latencia = esp_timer_get_time() - tInterrupcaoUs;
+    const int64_t instanteInterrupcao = tInterrupcaoUs;
+    const int64_t latencia = esp_timer_get_time() - instanteInterrupcao;
 
     // Primeiro age: corta tudo e acende o alarme
     emergenciaAtiva = true;
@@ -75,6 +77,10 @@ void tarefaEmergencia(void *) {
     Serial.printf("[EMERG] #%lu | latencia = %lld us (min %lld, max %lld, media %lld)\r\n",
                   (unsigned long)n, (long long)latencia, (long long)latMin,
                   (long long)latMax, (long long)(latSoma / n));
+
+    if (ganchoExperimentoE1 != nullptr) {
+      ganchoExperimentoE1(instanteInterrupcao, latencia);
+    }
   }
 }
 

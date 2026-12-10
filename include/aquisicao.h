@@ -14,6 +14,10 @@ extern volatile bool emergenciaAtiva;
 // Amostras descartadas porque a fila estava cheia (deveria ficar em 0)
 extern volatile uint32_t amostrasPerdidas;
 
+// EXPERIMENTO E1 (opcional): se apontar para uma função, a T_emerg a chama a cada
+// acionamento com o instante da interrupção e a latência medida. nullptr = desligado.
+extern void (*ganchoExperimentoE1)(int64_t instanteInterrupcaoUs, int64_t latenciaUs);
+
 // Configura pinos e ADC, cria fila e semáforo, cria T_aquis e T_emerg
 // e habilita a interrupção do botão. Chamar uma vez no setup().
 // prioridadeEmergencia só deve ser alterada no experimento E1 (cenário 3).

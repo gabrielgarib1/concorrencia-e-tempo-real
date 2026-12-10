@@ -13,8 +13,7 @@
 //   2 = com carga, emergência com prioridade 5 (política correta)
 //   3 = com carga, emergência com prioridade 1 (contraexemplo)
 // =====================================================================
-#define CENARIO_E1 1
-
+#define CENARIO_E1 3
 
 constexpr bool COM_CARGA = (CENARIO_E1 != 1);
 constexpr UBaseType_t PRIO_EMERG_TESTE = (CENARIO_E1 == 3) ? 1 : PRIORIDADE_EMERGENCIA;
@@ -25,14 +24,38 @@ constexpr UBaseType_t PRIO_CARGA = 3;
 constexpr uint32_t CARGA_PERIODO_MS = 100;
 constexpr int64_t CARGA_OCUPADA_US = 70000;
 
+// Janela em que a carga está (ou esteve por último) ocupando a CPU
+static volatile int64_t inicioCargaUs = 0;
+static volatile int64_t fimCargaUs = 0;
+
 static void tarefaCarga(void *) {
   TickType_t ultimoDespertar = xTaskGetTickCount();
   for (;;) {
     vTaskDelayUntil(&ultimoDespertar, pdMS_TO_TICKS(CARGA_PERIODO_MS));
-    const int64_t fim = esp_timer_get_time() + CARGA_OCUPADA_US;
+    const int64_t inicio = esp_timer_get_time();
+    const int64_t fim = inicio + CARGA_OCUPADA_US;
+    inicioCargaUs = inicio;
+    fimCargaUs = fim;
     while (esp_timer_get_time() < fim) {
       // busy-wait: simula um processamento pesado
     }
+  }
+}
+
+// Chamado pela T_emerg a cada acionamento: diz se a carga estava ocupando
+// a CPU no instante do aperto e quanto faltava para ela terminar.
+static void analisarAcionamentoE1(int64_t instanteInterrupcaoUs, int64_t latenciaUs) {
+  const int64_t inicio = inicioCargaUs;
+  const int64_t fim = fimCargaUs;
+  if (instanteInterrupcaoUs >= inicio && instanteInterrupcaoUs < fim) {
+    Serial.printf("   -> carga OCUPADA no aperto | %lld us depois do inicio da carga | "
+                  "faltavam %lld us para ela terminar | latencia %lld us\r\n",
+                  (long long)(instanteInterrupcaoUs - inicio),
+                  (long long)(fim - instanteInterrupcaoUs), (long long)latenciaUs);
+  } else {
+    Serial.printf("   -> carga LIVRE no aperto | %lld us depois do fim da ultima carga | "
+                  "latencia %lld us\r\n",
+                  (long long)(instanteInterrupcaoUs - fim), (long long)latenciaUs);
   }
 }
 
@@ -59,6 +82,7 @@ void setup() {
                           cfg.prioridade, nullptr, NUCLEO_TAREFAS);
 
   if (COM_CARGA) {
+    ganchoExperimentoE1 = analisarAcionamentoE1;
     xTaskCreatePinnedToCore(tarefaCarga, "T_carga", 4096, nullptr,
                             PRIO_CARGA, nullptr, NUCLEO_TAREFAS);
   }
