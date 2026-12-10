@@ -132,7 +132,7 @@ void tarefaAquisicao(void *) {
 }  // namespace
 
 // ---------------------------------------------------------------------
-void iniciarAquisicaoEmergencia() {
+void iniciarAquisicaoEmergencia(UBaseType_t prioridadeEmergencia) {
   analogReadResolution(12);
 
   pinMode(Pinos::botao, INPUT_PULLUP);  // botão ligado ao GND
@@ -148,7 +148,7 @@ void iniciarAquisicaoEmergencia() {
 
   const TarefaPeriodica &cfg = TAREFAS_PERIODICAS[static_cast<size_t>(Tarefa::Aquisicao)];
   xTaskCreatePinnedToCore(tarefaEmergencia, "T_emerg", PILHA_TAREFA, nullptr,
-                          PRIORIDADE_EMERGENCIA, nullptr, NUCLEO_TAREFAS);
+                          prioridadeEmergencia, nullptr, NUCLEO_TAREFAS);
   xTaskCreatePinnedToCore(tarefaAquisicao, cfg.nome, PILHA_TAREFA, nullptr,
                           cfg.prioridade, nullptr, NUCLEO_TAREFAS);
 

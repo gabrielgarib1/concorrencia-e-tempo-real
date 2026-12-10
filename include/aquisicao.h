@@ -16,4 +16,5 @@ extern volatile uint32_t amostrasPerdidas;
 
 // Configura pinos e ADC, cria fila e semáforo, cria T_aquis e T_emerg
 // e habilita a interrupção do botão. Chamar uma vez no setup().
-void iniciarAquisicaoEmergencia();
+// prioridadeEmergencia só deve ser alterada no experimento E1 (cenário 3).
+void iniciarAquisicaoEmergencia(UBaseType_t prioridadeEmergencia = PRIORIDADE_EMERGENCIA);
