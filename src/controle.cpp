@@ -1,6 +1,7 @@
 // Parte B (Felipe): tarefa de controle e estado compartilhado protegido por mutex
 #include "controle.h"
 #include "aquisicao.h"
+#include "medicao.h"
 
 // ---------------------------------------------------------------------
 // Objetos compartilhados (declarados em controle.h)
@@ -132,12 +133,8 @@ void aplicarSaidas(const EstadoSistema &e) {
 void tarefaControle(void *) {
   const TarefaPeriodica &cfg = TAREFAS_PERIODICAS[static_cast<size_t>(Tarefa::Controle)];
   const TickType_t periodo = pdMS_TO_TICKS(cfg.periodoMs);
-  const int64_t periodoUs = static_cast<int64_t>(cfg.periodoMs) * 1000;
   TickType_t ultimoDespertar = xTaskGetTickCount();
-
-  // Instante de liberação esperado no relógio do esp_timer
-  int64_t liberacaoUs = esp_timer_get_time();
-  int64_t ultimaExecucaoUs = liberacaoUs;
+  int64_t ultimaExecucaoUs = esp_timer_get_time();
 
   EstadoSistema local = lerEstado();
   Histereses h;
@@ -146,7 +143,7 @@ void tarefaControle(void *) {
 
   for (;;) {
     vTaskDelayUntil(&ultimoDespertar, periodo);  // período fixo, sem deriva
-    liberacaoUs += periodoUs;
+    const int64_t liberacaoUs = instanteLiberacaoUs(ultimoDespertar);
     const int64_t inicioUs = esp_timer_get_time();
 
     // Esvazia a fila e fica com a amostra mais recente (chegam ~2 por período)
@@ -168,14 +165,13 @@ void tarefaControle(void *) {
     xSemaphoreGive(travaEstado);
 
     aplicarSaidas(local);
+    executarCargaExtra(Tarefa::Controle);
 
     const int64_t fimUs = esp_timer_get_time();
     if (ganchoExperimentoE2 != nullptr) {
       ganchoExperimentoE2(esperaTravaUs, fimUs - liberacaoUs);
     }
-
-    // TODO: quando o Gabriel implementar registrarTempo(), chamar aqui:
-    // registrarTempo(Tarefa::Controle, liberacaoUs, inicioUs, fimUs);
+    registrarTempo(Tarefa::Controle, liberacaoUs, inicioUs, fimUs);
   }
 }
 

@@ -1,5 +1,6 @@
 // Parte A (Giulia): aquisição de sensores, ISR do botão e tarefa de emergência
 #include "aquisicao.h"
+#include "medicao.h"
 #include <math.h>
 
 // ---------------------------------------------------------------------
@@ -98,6 +99,7 @@ void tarefaAquisicao(void *) {
 
   for (;;) {
     vTaskDelayUntil(&ultimoDespertar, periodo);  // período fixo, sem deriva
+    const int64_t liberacaoUs = instanteLiberacaoUs(ultimoDespertar);
     const int64_t inicioUs = esp_timer_get_time();
 
     const float geracaoBruta = analogRead(Pinos::geracao) * (GERACAO_MAX_W / 4095.0f);
@@ -130,8 +132,8 @@ void tarefaAquisicao(void *) {
       amostrasPerdidas++;
     }
 
-    // TODO: quando o Gabriel implementar registrarTempo(), chamar aqui:
-    // registrarTempo(Tarefa::Aquisicao, <instante de liberação>, inicioUs, esp_timer_get_time());
+    executarCargaExtra(Tarefa::Aquisicao);
+    registrarTempo(Tarefa::Aquisicao, liberacaoUs, inicioUs, esp_timer_get_time());
   }
 }
 
